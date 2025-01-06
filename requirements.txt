@@ -1,0 +1,13 @@
+customtkinter
+keyboard
+Pillow
+pystray
+pywin32
+winshell
+pyautogui==0.9.54
+opencv-python==4.8.1.78
+pillow==9.5.0
+numpy==1.24.3
+keyboard==0.13.5
+pywin32==308
+pyinstaller==6.3.0

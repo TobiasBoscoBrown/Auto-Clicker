@@ -1,0 +1,10 @@
+{
+    "minimize_preference": "tray",
+    "ask_preference": false,
+    "start_on_launch": true,
+    "hotkeys": {
+        "capture": "<Control-Shift-bar>",
+        "start": "<Control-Shift-braceleft>",
+        "stop": "<Control-Shift-braceright>"
+    }
+}

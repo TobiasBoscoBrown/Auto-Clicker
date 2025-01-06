@@ -1,0 +1,28 @@
+Unexpected error: cannot access local variable 'sys' where it is not associated with a value
+Traceback (most recent call last):
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\main.py", line 38, in main
+    app = AutoClickerGUI(root)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\gui.py", line 86, in __init__
+    self.setup_managers()
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\gui.py", line 207, in setup_managers
+    self.clicker = AutoClicker(self.log)
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\clicker.py", line 27, in __init__
+    if getattr(sys, 'frozen', False):
+               ^^^
+UnboundLocalError: cannot access local variable 'sys' where it is not associated with a value
+Unexpected error: cannot access local variable 'sys' where it is not associated with a value
+Traceback (most recent call last):
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\main.py", line 38, in main
+    app = AutoClickerGUI(root)
+          ^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\gui.py", line 86, in __init__
+    self.setup_managers()
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\gui.py", line 207, in setup_managers
+    self.clicker = AutoClicker(self.log)
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\clicker.py", line 27, in __init__
+    if getattr(sys, 'frozen', False):
+               ^^^
+UnboundLocalError: cannot access local variable 'sys' where it is not associated with a value
