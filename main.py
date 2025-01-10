@@ -5,9 +5,65 @@ import json
 import customtkinter as ctk
 from gui import AutoClickerGUI
 from pathlib import Path
+import winshell
+import win32com.client
 
 def get_script_dir():
     return Path(os.path.dirname(os.path.abspath(__file__)))
+
+def is_first_launch():
+    """Check if this is the first launch of the application."""
+    settings_path = get_script_dir() / 'first_launch.json'
+    
+    # If the file doesn't exist, it's the first launch
+    if not settings_path.exists():
+        return True
+    
+    # Read the existing settings
+    try:
+        with open(settings_path, 'r') as f:
+            settings = json.load(f)
+            return settings.get('first_launch', True)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return True
+
+def mark_first_launch():
+    """Mark that the first launch has occurred."""
+    settings_path = get_script_dir() / 'first_launch.json'
+    with open(settings_path, 'w') as f:
+        json.dump({"first_launch": False}, f)
+
+def add_to_startup():
+    """
+    Create a shortcut to the executable in the Startup folder.
+    
+    :return: True if successful, False otherwise
+    """
+    try:
+        # Determine the executable path
+        executable_path = sys.executable
+        if getattr(sys, 'frozen', False):
+            executable_path = sys.executable
+        
+        # Get the startup folder path
+        startup_folder = winshell.startup()
+        
+        # Create the shortcut filename
+        shortcut_path = os.path.join(startup_folder, "AutoClickPro.lnk")
+        
+        # Create the shortcut
+        shell = win32com.client.Dispatch("WScript.Shell")
+        shortcut = shell.CreateShortCut(shortcut_path)
+        shortcut.Targetpath = executable_path
+        shortcut.WorkingDirectory = os.path.dirname(executable_path)
+        shortcut.Arguments = "--startup"
+        shortcut.save()
+        
+        return True
+    
+    except Exception as e:
+        print(f"Error adding to startup: {e}")
+        return False
 
 def load_settings():
     """Load settings from settings.json."""
@@ -35,6 +91,16 @@ def main():
         script_dir = get_script_dir()
         sys.path.insert(0, script_dir)
 
+        # Check if this is a startup launch
+        if len(sys.argv) > 1 and sys.argv[1] == "--startup":
+            # If it's a startup launch, exit to prevent multiple instances
+            return
+
+        # If it's the first launch, add to startup
+        if is_first_launch():
+            add_to_startup()
+            mark_first_launch()
+
         # Initialize CustomTkinter
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
@@ -49,22 +115,22 @@ def main():
             # Set taskbar icon
             try:
                 import ctypes
-                myappid = 'autoclickpro.main.1.0'  # arbitrary string
+                myappid = 'AutoClickPro'  # arbitrary string
                 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
             except Exception as e:
-                print(f"Error setting taskbar icon: {e}")
+                print(f"Could not set taskbar icon: {e}")
         
         # Load settings
         settings = load_settings()
         
-        # Create the application
-        app = AutoClickerGUI(root)
+        # Create GUI
+        app = AutoClickerGUI(root, settings)
         
         # Check if autoclicker should start automatically
         if settings.get('start_on_launch', False):
             app.start_clicking()
         
-        # Start the main event loop
+        # Start the application
         root.mainloop()
 
     except Exception as e:
