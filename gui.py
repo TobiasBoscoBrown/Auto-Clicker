@@ -20,10 +20,13 @@ ctk.set_appearance_mode("dark")  # Modes: "System" (standard), "Dark", "Light"
 ctk.set_default_color_theme("blue")  # Themes: "blue" (standard), "green", "dark-blue"
 
 class AutoClickerGUI:
-    def __init__(self, root):
+    def __init__(self, root, settings=None):
         # Configure root window
         self.root = root
         self.root.title("AutoClick Pro")
+        
+        # Store settings
+        self.settings = settings or {}
         
         # Flag to prevent multiple minimize dialogs
         self.minimize_dialog_open = False

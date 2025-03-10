@@ -26,3 +26,9 @@ Traceback (most recent call last):
     if getattr(sys, 'frozen', False):
                ^^^
 UnboundLocalError: cannot access local variable 'sys' where it is not associated with a value
+Unexpected error: AutoClickerGUI.__init__() takes 2 positional arguments but 3 were given
+Traceback (most recent call last):
+  File "c:\Users\tobia\Documents\Python Scripts\Auto Clicker\main.py", line 127, in main
+    app = AutoClickerGUI(root, settings)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: AutoClickerGUI.__init__() takes 2 positional arguments but 3 were given
