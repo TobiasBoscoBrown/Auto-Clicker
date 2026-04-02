@@ -1,9 +1,0 @@
-{
-    "minimize_preference": "taskbar",
-    "ask_preference": false,
-    "hotkeys": {
-        "capture": "<Control-Shift-bar>",
-        "start": "<Control-Shift-braceleft>",
-        "stop": "<Control-Shift-braceright>"
-    }
-}
