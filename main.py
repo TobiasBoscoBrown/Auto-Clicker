@@ -91,10 +91,7 @@ def main():
         script_dir = get_script_dir()
         sys.path.insert(0, script_dir)
 
-        # Check if this is a startup launch
-        if len(sys.argv) > 1 and sys.argv[1] == "--startup":
-            # If it's a startup launch, exit to prevent multiple instances
-            return
+        is_startup_launch = len(sys.argv) > 1 and sys.argv[1] == "--startup"
 
         # If it's the first launch, add to startup
         if is_first_launch():
@@ -104,10 +101,10 @@ def main():
         # Initialize CustomTkinter
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
-        
+
         # Create root window
         root = ctk.CTk()
-        
+
         # Set window icon
         icon_path = script_dir / 'icon.ico'
         if icon_path.exists():
@@ -119,17 +116,22 @@ def main():
                 ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
             except Exception as e:
                 print(f"Could not set taskbar icon: {e}")
-        
+
         # Load settings
         settings = load_settings()
-        
+
         # Create GUI
         app = AutoClickerGUI(root, settings)
-        
-        # Check if autoclicker should start automatically
-        if settings.get('start_on_launch', False):
+
+        # On startup launch: start minimized and auto-start the clicker
+        if is_startup_launch:
+            root.withdraw()  # Start hidden (will show in tray)
             app.start_clicking()
-        
+            # Minimize to tray after a brief delay so the GUI is fully ready
+            root.after(500, app.minimize_to_tray)
+        elif settings.get('start_on_launch', False):
+            app.start_clicking()
+
         # Start the application
         root.mainloop()
 

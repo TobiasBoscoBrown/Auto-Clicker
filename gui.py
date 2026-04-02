@@ -216,9 +216,32 @@ class AutoClickerGUI:
         self.clicker.set_gui_elements(self.toggle_button, self.status_label)
 
     def on_closing(self):
-        """Handle window closing."""
-        # Implement your closing logic here
+        """Handle window closing — stop clicker, clean up tray, then exit."""
+        try:
+            self.stop_clicking()
+        except Exception:
+            pass
+        try:
+            if self.icon:
+                self.icon.stop()
+                self.icon = None
+        except Exception:
+            pass
+        try:
+            import keyboard
+            keyboard.unhook_all()
+        except Exception:
+            pass
         self.root.quit()
+
+    def quit_app(self, icon=None, item=None):
+        """Exit the application from the system tray menu."""
+        try:
+            if icon:
+                icon.stop()
+        except Exception:
+            pass
+        self.root.after(0, self.on_closing)
 
     def take_screenshot(self):
         """Initiate area screenshot process."""
@@ -298,34 +321,38 @@ class AutoClickerGUI:
         try:
             if self.icon is None:
                 self.setup_system_tray()
-            
+
             if self.icon is not None:
-                # Hide the window
                 self.root.withdraw()
-                # Make sure the tray icon is running
+                # Ensure tray icon thread is running
                 if not hasattr(self, 'tray_thread') or not self.tray_thread.is_alive():
-                    self.tray_thread = threading.Thread(target=self._run_tray_icon, daemon=True)
+                    self.tray_thread = threading.Thread(
+                        target=self._run_tray_icon, daemon=True
+                    )
                     self.tray_thread.start()
+                # Make sure it's visible
+                try:
+                    self.icon.visible = True
+                except Exception:
+                    pass
             else:
-                print("Error minimizing to tray: Failed to create system tray icon")
-                # If we can't create the tray icon, just minimize normally
                 self.root.iconify()
         except Exception as e:
             print(f"Error minimizing to tray: {e}")
-            # Fallback to normal minimize
             self.root.iconify()
 
     def restore_window(self, icon=None, item=None):
         """Restore the main window."""
         try:
             self.root.deiconify()
-            self.root.lift()  # Bring window to front
-            self.root.focus_force()  # Force focus
-            
-            # Hide the tray icon when window is restored
+            self.root.lift()
+            self.root.focus_force()
+            # Just hide the tray icon, don't destroy it
             if self.icon:
-                self.icon.stop()
-                self.icon = None
+                try:
+                    self.icon.visible = False
+                except Exception:
+                    pass
         except Exception as e:
             print(f"Error restoring window: {e}")
             
@@ -478,9 +505,13 @@ class AutoClickerGUI:
             print(f"Error updating hotkeys: {e}")
 
     def show_window(self, icon=None, item=None):
-        """Show the main window."""
-        self.root.deiconify()  # Restore the window
-        self.root.lift()  # Bring window to the front
-        self.root.focus_force()  # Give focus to the window
-        if icon:
-            icon.stop()  # Stop the system tray icon if provided
+        """Show the main window from the system tray."""
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
+        # Hide tray icon but keep it alive for future minimize-to-tray
+        if self.icon:
+            try:
+                self.icon.visible = False
+            except Exception:
+                pass

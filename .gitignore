@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+*.spec
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# App runtime
+error_log.txt
+click_counts.json
+first_launch.json
+settings.json
+
+# Distribution template kept intentionally
+!dist_template/
+
+# Context windows are user data, not code
+context_windows/*.png
