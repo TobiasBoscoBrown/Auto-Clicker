@@ -210,22 +210,30 @@ class AutoClicker:
     # --- fast screen capture ------------------------------------------------
 
     @staticmethod
-    def _grab_screenshot_mss() -> np.ndarray:
-        """Grab the entire primary monitor using mss (very fast)."""
+    def _grab_screenshot_mss() -> tuple[np.ndarray, int, int]:
+        """
+        Grab the entire virtual screen using mss (very fast).
+
+        Returns (image, origin_x, origin_y) where origin_x/origin_y are the
+        top-left corner of the virtual screen in Windows screen coordinates.
+        On multi-monitor setups with monitors to the left/above the primary,
+        these can be negative.
+        """
         with mss.mss() as sct:
             monitor = sct.monitors[0]  # all monitors combined
             raw = sct.grab(monitor)
-            # mss returns BGRA; convert to BGR for OpenCV
             img = np.array(raw, dtype=np.uint8)
-            return cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+            bgr = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+            return bgr, monitor["left"], monitor["top"]
 
     @staticmethod
-    def _grab_screenshot_pyautogui() -> np.ndarray:
-        """Fallback: grab via pyautogui (slower)."""
+    def _grab_screenshot_pyautogui() -> tuple[np.ndarray, int, int]:
+        """Fallback: grab via pyautogui (slower). Origin is always (0,0)."""
         pil_img = pyautogui.screenshot()
-        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+        bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+        return bgr, 0, 0
 
-    def _grab_screenshot(self) -> np.ndarray:
+    def _grab_screenshot(self) -> tuple[np.ndarray, int, int]:
         if HAS_MSS:
             return self._grab_screenshot_mss()
         return self._grab_screenshot_pyautogui()
@@ -279,12 +287,23 @@ class AutoClicker:
     def _get_base_name(file_path: str) -> str:
         return os.path.basename(file_path).split('_')[0]
 
-    def _perform_click(self, context_path: str, location: tuple[int, int, int, int]):
-        """Execute the click described by *context_path* at *location*."""
-        left, top, _w, _h = location
+    def _perform_click(
+        self,
+        context_path: str,
+        location: tuple[int, int, int, int],
+        screen_origin: tuple[int, int] = (0, 0),
+    ):
+        """Execute the click described by *context_path* at *location*.
+
+        *location* is in image-local coordinates (from template matching).
+        *screen_origin* is the (x, y) of the virtual screen's top-left corner
+        in Windows screen coords (can be negative on multi-monitor setups).
+        """
+        img_left, img_top, _w, _h = location
         offset_x, offset_y, click_type = self._parse_filename(context_path)
-        click_x = left + offset_x
-        click_y = top + offset_y
+        # Translate image coords → Windows screen coords
+        click_x = screen_origin[0] + img_left + offset_x
+        click_y = screen_origin[1] + img_top + offset_y
 
         if HAS_WIN32:
             self._win32_click(click_x, click_y, double=(click_type == "dbl"))
@@ -336,7 +355,7 @@ class AutoClicker:
 
                 # 1. Single screenshot for this entire cycle
                 try:
-                    screenshot = self._grab_screenshot()
+                    screenshot, origin_x, origin_y = self._grab_screenshot()
                 except Exception as e:
                     self.log(f"Screenshot error: {e}")
                     time.sleep(self.DEFAULT_SCAN_INTERVAL)
@@ -358,7 +377,10 @@ class AutoClicker:
                         continue
                     if location is not None:
                         try:
-                            self._perform_click(ctx_path, location)
+                            self._perform_click(
+                                ctx_path, location,
+                                screen_origin=(origin_x, origin_y),
+                            )
                             base_name = self._get_base_name(ctx_path)
                             self.click_count += 1
                             self._update_click_count(base_name)
